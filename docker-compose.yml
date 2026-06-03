@@ -1,0 +1,56 @@
+services:
+  # ═══════════════════════════════════════════════════════════
+  # BACKEND - API Principal
+  # ═══════════════════════════════════════════════════════════
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+    networks:
+      - tigrao-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ═══════════════════════════════════════════════════════════
+  # FRONTEND - React App
+  # ═══════════════════════════════════════════════════════════
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - tigrao-net
+    restart: unless-stopped
+
+  # ═══════════════════════════════════════════════════════════
+  # NGINX - Reverse Proxy (Produção)
+  # ═══════════════════════════════════════════════════════════
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "3002:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - tigrao-net
+    restart: unless-stopped
+
+networks:
+  tigrao-net:
+    driver: bridge
